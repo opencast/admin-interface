@@ -1604,10 +1604,10 @@ export const fetchEventStatisticsValueUpdate = createAppAsyncThunk("eventDetails
 export const fetchEventUsageStatistics = createAppAsyncThunk("eventDetails/fetchEventUsageStatistics", async (eventId: Event["id"]) => {
 	const [totalResponse, completenessThresholdResponse] = await Promise.all([
 		axios.get<{ views: number, watchtime: number }>(
-			"/basicstatistics-aggregation/video/total",
+			"/basic-statistics-aggregation/video/total",
 			{ params: { itemId: eventId } },
 		),
-		axios.get<string>("/basicstatistics/completenessThreshold"),
+		axios.get<string>("/basic-statistics/completenessThreshold"),
 	]);
 
 	return {
@@ -1624,7 +1624,7 @@ export const fetchEventUsageDailyStatistics = createAppAsyncThunk("eventDetails/
 }) => {
 	const { eventId, from, to } = params;
 	const data = await axios.get<EventDetailsState["usageDailyStatistics"]>(
-		"/basicstatistics-aggregation/video/daily",
+		"/basic-statistics-aggregation/video/daily",
 		{ params: { itemId: eventId, from, to } },
 	);
 	return data.data;

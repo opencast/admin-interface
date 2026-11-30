@@ -22,7 +22,7 @@ export default defineConfig({
         open: true,
         port: Number(process.env.PORT) || 3000,
         proxy: {
-            "^/(admin-ng|acl-manager|api|info|services|staticfiles|sysinfo|ui|basicstatistics|basicstatistics-aggregation)/.*": {
+            "^/(admin-ng|acl-manager|api|info|services|staticfiles|sysinfo|ui|basic-statistics|basic-statistics-aggregation)/.*": {
                 target: process.env.PROXY_TARGET || "https://develop.opencast.org",
                 changeOrigin: true,
                 secure: false,
