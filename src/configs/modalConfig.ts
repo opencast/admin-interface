@@ -33,6 +33,8 @@ export const initialFormValuesNewEvents: {
 	streamConfiguration: string[],
 	devicePosition: string[],
 	deviceContent: string[],
+	autostartLocal: boolean,
+	autostartStream: boolean,
 	workflowId: string,
 	configuration: { [key: string]: string },
 	aclTemplate: string,
@@ -54,6 +56,9 @@ export const initialFormValuesNewEvents: {
 	streamConfiguration: [],
 	devicePosition: [],
 	deviceContent: [],
+	// Events start automatically by default
+	autostartLocal: true,
+	autostartStream: true,
 	// deviceInputs: [],
 	workflowId: "",
 	configuration: {},

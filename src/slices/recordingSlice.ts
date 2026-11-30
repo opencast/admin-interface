@@ -33,6 +33,35 @@ export type CaptureOptionField = "streamConfiguration" | "devicePosition" | "dev
 // Ids of the selected options. The options are chosen like the inputs, all of them are selected by default.
 export type CaptureOptionSelection = Record<CaptureOptionField, string[]>
 
+// An agent that can start paused primes its capture pipeline at the start of an event, but only stores or streams
+// data after a manual start on the agent. Whether an event starts capturing on its own is chosen per output.
+export type CaptureAutostartField = "autostartLocal" | "autostartStream"
+
+// Whether the event starts capturing on its own. Events start automatically unless chosen otherwise.
+export type CaptureAutostartSelection = Record<CaptureAutostartField, boolean>
+
+// The choice for an event is stored under `key` as "true" or "false", and only offered if the agent can start paused
+// for this `output`
+export const captureAutostarts: {
+	field: CaptureAutostartField,
+	key: string,
+	output: "local" | "stream",
+	label: ParseKeys,
+}[] = [
+	{
+		field: "autostartLocal",
+		key: "capture.local.autostart",
+		output: "local",
+		label: "CAPTURE_AGENT.OPTIONS.AUTOSTART_LOCAL",
+	},
+	{
+		field: "autostartStream",
+		key: "capture.stream.autostart",
+		output: "stream",
+		label: "CAPTURE_AGENT.OPTIONS.AUTOSTART_STREAM",
+	},
+];
+
 // The agent declares the available options under `key`, the choice for an event is stored under the same key,
 // as comma separated ids
 export const captureOptions: {
@@ -68,6 +97,8 @@ export type Recording = {
 	streams: CaptureAgentDevice[],
 	positions: CaptureAgentDevice[],
 	contents: CaptureAgentDevice[],
+	// Whether the agent can start paused, for each output
+	canStartPaused: { local: boolean, stream: boolean },
 	name: string,
 	removable: boolean,
 	status: string,
@@ -76,7 +107,7 @@ export type Recording = {
 	url: string,
 }
 
-export type CaptureOptionLists = Partial<Pick<Recording, "streams" | "positions" | "contents">>
+export type CaptureOptionLists = Partial<Pick<Recording, "streams" | "positions" | "contents" | "canStartPaused">>
 
 // A content configuration overrides the selected inputs. Agents offering contents therefore have no inputs to choose.
 export const contentOverridesInputs = (agent?: CaptureOptionLists) => (agent?.contents ?? []).length > 0;
@@ -157,6 +188,10 @@ export const fetchRecordings = createAppAsyncThunk("recordings/fetchRecordings",
 			streams: agent.parsedCapabilities?.streams ?? [],
 			positions: agent.parsedCapabilities?.positions ?? [],
 			contents: agent.parsedCapabilities?.contents ?? [],
+			canStartPaused: {
+				local: agent.parsedCapabilities?.config?.local?.startpaused ?? false,
+				stream: agent.parsedCapabilities?.config?.stream?.startpaused ?? false,
+			},
 			type: "LOCATION",
 			url: agent.URL ? agent.URL : "",
 			removable:

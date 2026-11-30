@@ -37,8 +37,10 @@ import {
 } from "../../../../utils/dateUtils";
 import { useAppDispatch, useAppSelector } from "../../../../store";
 import {
+	CaptureAutostartSelection,
 	CaptureOptionSelection,
 	Recording,
+	captureAutostarts,
 	captureOptions,
 	contentOverridesInputs,
 	fetchRecordings,
@@ -61,7 +63,7 @@ import i18n from "../../../../i18n/i18n";
 /**
  * This component renders the source page for new events in the new event wizard.
  */
-interface RequiredFormProps extends CaptureOptionSelection {
+interface RequiredFormProps extends CaptureOptionSelection, CaptureAutostartSelection {
 	scheduleStartDate: string,
 	sourceMode: string,
 	// Schedule
@@ -400,7 +402,7 @@ const Upload = <T extends RequiredFormPropsUpload>({
 /*
  * Renders fields for providing information for schedule of event
  */
-const Schedule = <T extends CaptureOptionSelection & {
+const Schedule = <T extends CaptureOptionSelection & CaptureAutostartSelection & {
 	location: string
 	scheduleStartDate: string
 	scheduleEndDate: string
@@ -768,6 +770,10 @@ const Schedule = <T extends CaptureOptionSelection & {
 									// Select all options of the location
 									for (const { field, list } of captureOptions) {
 										await formik.setFieldValue(field, inputDevice ? inputDevice[list].map(option => option.id) : []);
+									}
+									// Events start automatically by default
+									for (const { field } of captureAutostarts) {
+										await formik.setFieldValue(field, true);
 									}
 									// Set location
 									await formik.setFieldValue("location", value);

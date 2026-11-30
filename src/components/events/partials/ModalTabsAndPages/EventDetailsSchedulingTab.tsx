@@ -36,6 +36,7 @@ import { NOTIFICATION_CONTEXT } from "../../../../configs/modalConfig";
 import { useAppDispatch, useAppSelector } from "../../../../store";
 import {
 	checkConflicts,
+	getSelectedCaptureAutostart,
 	getSelectedCaptureOptions,
 	saveSchedulingInfo,
 	SchedulingInfo,
@@ -45,7 +46,9 @@ import {
 	addNotification,
 } from "../../../../slices/notificationSlice";
 import {
+	CaptureAutostartSelection,
 	CaptureOptionSelection,
+	captureAutostarts,
 	captureOptions,
 	contentOverridesInputs,
 	Recording,
@@ -62,7 +65,7 @@ import { ParseKeys } from "i18next";
 import ModalContentTable from "../../../shared/modals/ModalContentTable";
 import i18n from "../../../../i18n/i18n";
 
-export type InitialValues = CaptureOptionSelection & {
+export type InitialValues = CaptureOptionSelection & CaptureAutostartSelection & {
 	scheduleStartDate: string;
 	scheduleStartHour: string;
 	scheduleStartMinute: string;
@@ -168,6 +171,10 @@ const EventDetailsSchedulingTab = ({
 		for (const { field, list } of captureOptions) {
 			setFieldValue(field, agent?.[list]?.map(option => option.id) ?? []);
 		}
+		// Events start automatically by default
+		for (const { field } of captureAutostarts) {
+			setFieldValue(field, true);
+		}
 	};
 	const filterCaptureAgents = (agent: Recording) => {
 		return agent.id === source.agentId || hasDeviceAccess(user, agent.id);
@@ -249,6 +256,7 @@ const EventDetailsSchedulingTab = ({
 			captureAgent: source.device.name,
 			inputs: inputs.filter(input => input !== ""),
 			...getSelectedCaptureOptions(source.agentConfiguration),
+			...getSelectedCaptureAutostart(source.agentConfiguration),
 		};
 	};
 

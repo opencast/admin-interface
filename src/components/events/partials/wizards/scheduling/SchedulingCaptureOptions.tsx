@@ -1,13 +1,17 @@
 import { useTranslation } from "react-i18next";
+import { Field } from "formik";
 import SchedulingInputs from "./SchedulingInputs";
 import {
+	CaptureAutostartSelection,
 	CaptureOptionLists,
 	CaptureOptionSelection,
+	captureAutostarts,
 	captureOptions,
 } from "../../../../../slices/recordingSlice";
 
 /**
- * Renders a row for every option of a capture agent that can be chosen for an event, in the same way as the inputs
+ * Renders a row for every option of a capture agent that can be chosen for an event, in the same way as the inputs.
+ * Agents that can start paused additionally offer to choose per output, whether the event starts on its own.
  */
 const SchedulingCaptureOptions = ({
 	agent,
@@ -15,7 +19,7 @@ const SchedulingCaptureOptions = ({
 	disabled,
 }: {
 	agent: CaptureOptionLists | undefined,
-	selection: CaptureOptionSelection,
+	selection: CaptureOptionSelection & CaptureAutostartSelection,
 	// Only show what is selected
 	disabled: boolean,
 }) => {
@@ -44,6 +48,27 @@ const SchedulingCaptureOptions = ({
 									</span>
 								))
 								: <SchedulingInputs name={field} inputs={options} />}
+						</td>
+					</tr>
+				);
+			})}
+			{captureAutostarts.map(({ field, output, label }) => {
+				if (!agent?.canStartPaused?.[output]) {
+					return null;
+				}
+
+				return (
+					<tr key={field}>
+						<td>{t(label)}</td>
+						<td>
+							{disabled
+								? t(selection[field] ? "YES" : "NO")
+								: (
+									<label>
+										<Field name={field} type="checkbox" />
+										{t("CAPTURE_AGENT.OPTIONS.AUTOSTART_NOTICE")}
+									</label>
+								)}
 						</td>
 					</tr>
 				);

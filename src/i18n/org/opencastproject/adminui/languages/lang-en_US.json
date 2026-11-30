@@ -392,6 +392,9 @@
 			"STREAM_CONFIGURATION": "Stream configuration",
 			"POSITION": "Camera position",
 			"CONTENT": "Content",
+			"AUTOSTART_LOCAL": "Start recording automatically",
+			"AUTOSTART_STREAM": "Start streaming automatically",
+			"AUTOSTART_NOTICE": "Without it, the capture agent waits for a manual start. The event still ends at the scheduled time.",
 			"CONTENT_NOTICE": "The inputs cannot be selected for this capture agent, because the content configuration determines which inputs are recorded."
 		},
 		"DEVICE": {

@@ -38,7 +38,13 @@ import { Ace } from "./aclSlice";
 import { setTobiraTabHierarchy, TobiraData } from "./seriesDetailsSlice";
 import { handleTobiraError } from "./shared/tobiraErrors";
 import camelcaseKeys from "camelcase-keys";
-import { CaptureOptionLists, CaptureOptionSelection, captureOptions } from "./recordingSlice";
+import {
+	CaptureAutostartSelection,
+	CaptureOptionLists,
+	CaptureOptionSelection,
+	captureAutostarts,
+	captureOptions,
+} from "./recordingSlice";
 
 // Contains the navigation logic for the modal
 type EventDetailsModal = {
@@ -1092,7 +1098,7 @@ export const fetchSchedulingInfo = createAppAsyncThunk("eventDetails/fetchSchedu
 		return source;
 });
 
-export type SchedulingInfo = CaptureOptionSelection & {
+export type SchedulingInfo = CaptureOptionSelection & CaptureAutostartSelection & {
 	captureAgent: string,
 	inputs: string[],
 	scheduleDurationHours: string,
@@ -1116,18 +1122,38 @@ export const getSelectedCaptureOptions = (
 	return selection;
 };
 
+// Whether an event starts capturing on its own, as stored in its agent configuration.
+// Events start automatically, unless the agent configuration says otherwise.
+export const getSelectedCaptureAutostart = (
+	configuration: { [key: string]: string } | undefined,
+): CaptureAutostartSelection => {
+	const selection: CaptureAutostartSelection = { autostartLocal: true, autostartStream: true };
+	for (const { field, key } of captureAutostarts) {
+		selection[field] = configuration?.[key] !== "false";
+	}
+	return selection;
+};
+
 // Writes the selected options into the agent configuration of an event.
 // If the agent has changed, the options of the previous agent do not apply anymore.
 const applyCaptureOptions = (
 	configuration: { [key: string]: string },
 	agent: CaptureOptionLists | undefined,
-	selection: CaptureOptionSelection,
+	selection: CaptureOptionSelection & CaptureAutostartSelection,
 	agentChanged: boolean,
 ) => {
 	const result = { ...configuration };
 	for (const { field, key, list } of captureOptions) {
 		if ((agent?.[list] ?? []).length > 0) {
 			result[key] = selection[field].join(",");
+		} else if (agentChanged) {
+			delete result[key];
+		}
+	}
+	// Only agents that can start paused know what to do with this
+	for (const { field, key, output } of captureAutostarts) {
+		if (agent?.canStartPaused?.[output]) {
+			result[key] = String(selection[field]);
 		} else if (agentChanged) {
 			delete result[key];
 		}

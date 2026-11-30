@@ -10,7 +10,8 @@ import {
 } from "../utils/resourceUtils";
 import { makeTwoDigits } from "../utils/utils";
 import { sourceMetadata } from "../configs/sourceConfig";
-import { captureOptions } from "./recordingSlice";
+import { captureAutostarts, captureOptions } from "./recordingSlice";
+import { getRecordings } from "../selectors/recordingSelectors";
 import {
 	NOTIFICATION_CONTEXT,
 	weekdays,
@@ -448,6 +449,8 @@ export const postNewEvent = (params: {
 		streamConfiguration: string[],
 		devicePosition: string[],
 		deviceContent: string[],
+		autostartLocal: boolean,
+		autostartStream: boolean,
 		uploadAssetsTrack?: UploadAssetsTrack[],
 		metadata: { [key: string]: unknown },
 	},
@@ -555,6 +558,14 @@ export const postNewEvent = (params: {
 			for (const { field, key } of captureOptions) {
 				if (values[field].length > 0) {
 					source.metadata[key] = values[field].join(",");
+				}
+			}
+
+			// Only agents that can start paused know what to do with this
+			const agent = getRecordings(state).find(recording => recording.id === values.location);
+			for (const { field, key, output } of captureAutostarts) {
+				if (agent?.canStartPaused[output]) {
+					source.metadata[key] = String(values[field]);
 				}
 			}
 		}
