@@ -10,9 +10,6 @@ concurrency:
   group: pull-request-page
   cancel-in-progress: false
 
-env:
-  NODE_VERSION: 24
-
 jobs:
   detect-repo-owner:
     if: github.repository_owner == 'opencast'
@@ -47,10 +44,10 @@ jobs:
       - name: Checkout sources
         uses: actions/checkout@v7
 
-      - name: Get Node.js
-        uses: actions/setup-node@v7
+      - name: Get Node.js in the version Opencast uses
+        uses: ./.github/actions/setup-node-from-opencast
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          branch: ${{ github.base_ref }}
 
       - name: Run npm ci
         run: npm ci
