@@ -7,7 +7,7 @@ on:
   pull_request:
 
 env:
-  NODE_VERSION: 24
+  NODE_VERSION: 26
 
 jobs:
   check-npm-build:
