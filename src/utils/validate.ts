@@ -2,6 +2,7 @@ import { UploadAssetsTrack } from "./../slices/eventSlice";
 import * as Yup from "yup";
 import { MetadataCatalog } from "../slices/eventSlice";
 import { AnySchema } from "yup";
+import { EVENT_TARGET_FILTERS } from "../slices/lifeCycleSlice";
 
 /**
  * This File contains all schemas used for validation with yup in the context of events and series
@@ -271,3 +272,105 @@ export const EditGroupSchema = Yup.object().shape({
 export const AdopterRegistrationSchema = Yup.object().shape({
 	email: Yup.string().email(),
 });
+
+/**
+ * Whether a Unix cron expression is restricted to both days of the month and days of the week.
+ * The backend cannot run such schedules.
+ */
+export const hasMonthDaysAndWeekDays = (cron: string) => {
+	const [, , monthDays, , weekDays] = cron.trim().split(/\s+/);
+	return !!monthDays && !!weekDays && monthDays !== "*" && weekDays !== "*";
+};
+
+/**
+ * Validation Schema used in lifecycle policy modal
+ */
+const filterItemSchema = Yup.object({
+	// Filters the backend does not know would be ignored and make the policy apply to all events
+	filter: Yup.string().required("Required").oneOf(EVENT_TARGET_FILTERS.map(filter => filter.id)),
+	value: Yup.mixed().required("Required"),
+	type: Yup.string().required("Required"),
+	must: Yup.boolean(),
+});
+
+const targetFiltersSchema = Yup.object()
+	.test(
+		"has-at-least-one-array",
+		"At least one filter group is required",
+		function (obj) {
+			if (!obj || typeof obj !== "object") { return false; }
+			return Object.keys(obj).length > 0;
+		},
+	)
+	.test(
+		"has-at-least-one-item",
+		"At least one filter must be defined",
+		function (obj) {
+			if (!obj || typeof obj !== "object") { return false; }
+
+			let total = 0;
+
+			for (const key of Object.keys(obj)) {
+				const arr = (obj as Record<string, unknown>)[key];
+				if (Array.isArray(arr)) {
+					total += arr.length;
+				}
+			}
+
+			return total > 0;
+		},
+	)
+	.test(
+		"validate-items",
+		"Invalid filter structure",
+		function (obj) {
+			if (!obj || typeof obj !== "object") { return false; }
+
+			for (const key of Object.keys(obj)) {
+				const arr = (obj as Record<string, unknown>)[key];
+
+				if (!Array.isArray(arr)) {
+					return this.createError({
+						message: `Filter "${key}" must be an array`,
+					});
+				}
+
+				for (const item of arr) {
+					try {
+						filterItemSchema.validateSync(item);
+					} catch (err) {
+						return this.createError({ message: (err as Error).message });
+					}
+				}
+			}
+
+			return true;
+		},
+	);
+
+export const LifeCyclePolicySchema = [
+	Yup.object().shape({
+		title: Yup.string().required("Required"),
+		isActive: Yup.bool().required("Required"),
+		targetType: Yup.string().required("Required"),
+		timing: Yup.string().required("Required"),
+		action: Yup.string().required("Required"),
+		actionParameters: Yup.object().when("action", {
+			is: (action: string) => action === "START_WORKFLOW",
+			then: schema => schema.shape({
+				workflowId: Yup.string().required("Required"),
+			}),
+		}),
+		actionDate: Yup.date().when("timing", {
+			is: (timing: string) => timing === "SPECIFIC_DATE",
+			then: () => Yup.date().required("Required"),
+		}),
+		cronTrigger: Yup.string().when("timing", {
+			is: (timing: string) => timing === "REPEATING",
+			then: () => Yup.string().required("Required")
+				.test("month-days-and-week-days", value => !hasMonthDaysAndWeekDays(value)),
+		}),
+		targetFiltersTransformed: targetFiltersSchema,
+	}),
+];
+

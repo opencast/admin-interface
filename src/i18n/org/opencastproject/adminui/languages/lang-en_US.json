@@ -123,6 +123,7 @@
 				"USER": "The following user will be deleted",
 				"THEME": "The following theme will be deleted",
 				"LOCATION": "The following location will be deleted",
+				"LIFECYCLE_POLICY": "The following lifeCycle policy will be deleted",
 				"TOBIRA_PATH": "The series will be removed from the following path in Tobira:"
 			},
 			"NAME": "Name"
@@ -209,6 +210,11 @@
 		"EVENTS_NOT_DELETED_NOT_AUTHORIZED": "The event(s) could not be deleted, because you don't have the permission to do so.",
 		"SERIES_DELETED": "The series has been deleted",
 		"SERIES_NOT_DELETED": "The series could not be deleted",
+		"LIFECYCLE_POLICY_ADDED": "The lifeCycle policy has been created",
+		"LIFECYCLE_POLICY_SAVED": "The lifeCycle policy was saved",
+		"LIFECYCLE_POLICY_NOT_SAVED": "The lifeCycle policy could not be saved",
+		"LIFECYCLE_POLICY_DELETED": "The lifeCycle policy has been deleted",
+		"LIFECYCLE_POLICY_NOT_DELETED": "The lifeCycle policy could not be deleted",
 		"LOCATION_DELETED": "The location has been deleted",
 		"LOCATION_NOT_DELETED": "The location could not be deleted",
 		"LOCATION_NOT_DELETED_NOT_AUTHORIZED": "The location could not be deleted, because you don't have the permission to do so.",
@@ -724,7 +730,8 @@
 					"ACCESS": "Access policy",
 					"COMMENTS": "Comments",
 					"STATISTICS": "Statistics",
-					"TOBIRA": "Tobira"
+					"TOBIRA": "Tobira",
+					"LIFECYCLEPOLICIES": "LifeCycle Policies"
 				},
 				"PUBLICATIONS": {
 					"CAPTION": "Publications",
@@ -1128,6 +1135,15 @@
 						"TECHNICAL_DETAILS": "Technical details",
 						"OPERATION": "Operation the error occured in"
 					}
+				},
+				"LIFECYCLEPOLICIES": {
+					"EMPTY": "No policies found",
+					"TABLE_TITLE": "LifeCycle Policies",
+					"TITLE": "Policy title",
+					"DISCLAIMER": {
+						"TITLE": "Important note",
+						"MESSAGE": "The list contains lifecycle policies that would affect this event, were the policies to be executed right now. Since policies only decide which events they affect on the moment of their execution, this list cannot claim to be accurate. A policy appearing in the list below is no guarantee that the policy will affect this event."
+					}
 				}
 			}
 		},
@@ -1369,6 +1385,157 @@
 					"USER": "User",
 					"NEW_USER": "New user",
 					"EMPTY": "No access policies defined"
+				}
+			}
+		}
+	},
+	"CRON_EDITOR": {
+		"EVERY_TEXT": "every",
+		"EMPTY_MONTHS": "every month",
+		"EMPTY_MONTH_DAYS": "every day of the month",
+		"EMPTY_MONTH_DAYS_SHORT": "day of the month",
+		"EMPTY_WEEK_DAYS": "every day of the week",
+		"EMPTY_WEEK_DAYS_SHORT": "day of the week",
+		"EMPTY_HOURS": "every hour",
+		"EMPTY_MINUTES": "every minute",
+		"EMPTY_MINUTES_FOR_HOUR_PERIOD": "every",
+		"YEAR": "year",
+		"MONTH": "month",
+		"WEEK": "week",
+		"DAY": "day",
+		"HOUR": "hour",
+		"MINUTE": "minute",
+		"PREFIX_PERIOD": "Every",
+		"PREFIX_MONTHS": "in",
+		"PREFIX_MONTH_DAYS": "on",
+		"PREFIX_WEEK_DAYS": "on",
+		"PREFIX_WEEK_DAYS_FOR_MONTH_AND_YEAR_PERIOD": "and",
+		"PREFIX_HOURS": "at",
+		"PREFIX_MINUTES_FOR_HOUR_PERIOD": "at",
+		"SUFFIX_MINUTES_FOR_HOUR_PERIOD": "minute(s)",
+		"INVALID": "Invalid schedule",
+		"MONTH_DAYS_AND_WEEK_DAYS": "Please choose either days of the month or days of the week, not both.",
+		"MONTHS": {
+			"JANUARY": "January",
+			"FEBRUARY": "February",
+			"MARCH": "March",
+			"APRIL": "April",
+			"MAY": "May",
+			"JUNE": "June",
+			"JULY": "July",
+			"AUGUST": "August",
+			"SEPTEMBER": "September",
+			"OCTOBER": "October",
+			"NOVEMBER": "November",
+			"DECEMBER": "December"
+		},
+		"MONTHS_SHORT": {
+			"JANUARY": "Jan",
+			"FEBRUARY": "Feb",
+			"MARCH": "Mar",
+			"APRIL": "Apr",
+			"MAY": "May",
+			"JUNE": "Jun",
+			"JULY": "Jul",
+			"AUGUST": "Aug",
+			"SEPTEMBER": "Sep",
+			"OCTOBER": "Oct",
+			"NOVEMBER": "Nov",
+			"DECEMBER": "Dec"
+		}
+	},
+	"LIFECYCLE": {
+		"NAVIGATION": {
+			"POLICIES": "LifeCycle Policies"
+		},
+		"POLICIES": {
+			"TABLE": {
+				"ACTION": "Actions",
+				"CAPTION": "LifeCycle Policies",
+				"ISACTIVE": "Active",
+				"TIMING": "Timing",
+				"TITLE": "Title",
+				"TOOLTIP": {
+					"DETAILS": "LifeCycle Policy Details",
+					"DELETE": "Delete LifeCycle Policy"
+				},
+				"ADD_POLICY": "Add LifeCycle Policy"
+			},
+			"NEW": {
+				"CAPTION": "Create LifeCycle Policy",
+				"GENERAL": {
+					"CAPTION": "General"
+				}
+			},
+			"DETAILS": {
+				"HEADER": "LifeCycle Policy Details",
+				"GENERAL": {
+					"ACTION": "Action",
+					"ACTIONDATE": "Action Date",
+					"ACTIONDATE_IN_PAST": "This date is in the past. The policy will be applied right after saving it.",
+					"ACTIONPARAMETERS": {
+						"CAPTION": "Action Parameters",
+						"WORKFLOW_ID": "Workflow ID",
+						"WORKFLOW_PARAMETERS": "Workflow Parameters"
+					},
+					"CAPTION": "LifeCycle Policy Details",
+					"CREATED_FROM_CONFIG": "This policy was created from a configuration file and cannot be changed here.",
+					"CRONTRIGGER": "Cron Trigger",
+					"ID": "Identifier",
+					"ISACTIVE": "Active",
+					"ISCREATEDFROMCONFIG": "Created from Config",
+					"TARGETTYPE": "Target Type",
+					"TARGETFILTERS": {
+						"CAPTION": "Target Filters",
+						"FILTER": "Filter",
+						"FILTERS": {
+							"title": "Title",
+							"description": "Description",
+							"presenter": "Presenter",
+							"contributor": "Contributor",
+							"creator": "Creator",
+							"subject": "Subject",
+							"location": "Location",
+							"isPartOf": "Series",
+							"series_name": "Series title",
+							"language": "Language",
+							"license": "License",
+							"publisher": "Publisher",
+							"source": "Source",
+							"rights": "Rights",
+							"uid": "Event identifier",
+							"created": "Created",
+							"start_date": "Start date",
+							"end_date": "End date",
+							"start_date_range": "Start date range (from/to, e.g. 2026-01-01T00:00:00Z/2026-03-31T23:59:59Z)",
+							"start_date_relative": "Start date relative to now (e.g. P-1Y for one year ago)"
+						},
+						"VALUE": "Value",
+						"TYPE": "Type",
+						"TYPE_HELP": "Search: The value has to match exactly. Wildcard: The value can contain * for any number of characters and ? for one character. Greater than and less than: Dates after or before the value.",
+						"MUST": "Must",
+						"NEW": "New Filter"
+					},
+					"TIMING": "Timing",
+					"TITLE": "Title",
+					"NOTE": {
+						"TITLE": "A note on editing LifeCycle Policies",
+						"MESSAGE": "The same policy cannot affect the same target multiple times. Depending on your goals, creating a new policy may be required."
+					}
+				},
+				"ACCESS": {
+					"LABEL": "Select a template",
+					"DESCRIPTION": "At least one role with Read and Write permissions is required.",
+					"NON_USER_ROLES": "Roles and Groups authorized for the policy",
+					"ROLE": "Role",
+					"NEW": "New policy",
+					"USER": "User",
+					"USERS": "Users who are authorized for the policy",
+					"NEW_USER": "New user"
+				},
+				"TAB": {
+					"GENERAL": "General",
+					"ACCESSPOLICIES": "Access Policies"
 				}
 			}
 		}

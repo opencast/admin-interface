@@ -440,3 +440,16 @@
     padding-bottom: 16px;
     font-size: 30px;
 }
+
+// Groups the fields of a lifecycle policy, so they can be disabled all at once
+.lifecycle-policy-fields {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+
+    &:disabled {
+        // Dropdowns and date pickers could otherwise still be opened
+        pointer-events: none;
+    }
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import DatePicker from "react-datepicker";
 import cn from "classnames";
@@ -10,7 +10,7 @@ import { FieldProps } from "formik";
 import { MetadataField } from "../../../slices/eventSlice";
 import { GroupBase, SelectInstance } from "react-select";
 import TextareaAutosize from "react-textarea-autosize";
-import { LuCheck, LuSquarePen } from "react-icons/lu";
+import { LuCheck, LuLoaderCircle, LuSquarePen } from "react-icons/lu";
 import axios from "axios";
 import i18n from "../../../i18n/i18n";
 
@@ -123,6 +123,12 @@ const RenderField = ({
 					field={field}
 					isFirstField={isFirstField}
 					ref={editableRef}
+				/>
+			)}
+			{metadataField.type === "cron" && (
+				<EditableCronValue
+					field={field}
+					form={form}
 				/>
 			)}
 			<div className="single-value-right">
@@ -326,6 +332,26 @@ const EditableSingleValueTime = ({
 				autoFocus={isFirstField}
 			/>
 		</div>
+	);
+};
+
+// Only lifecycle policies need the cron editor, so it is loaded when it is used
+const CronEditor = lazy(() => import("./CronEditor"));
+
+const EditableCronValue = ({
+	field,
+	form: { setFieldValue },
+} : {
+	field: FieldProps["field"]
+	form: FieldProps["form"]
+}) => {
+	return (
+		<Suspense fallback={<LuLoaderCircle className="fa-spin" />}>
+			<CronEditor
+				value={field.value as string}
+				onChange={value => void setFieldValue(field.name, value)}
+			/>
+		</Suspense>
 	);
 };
 
