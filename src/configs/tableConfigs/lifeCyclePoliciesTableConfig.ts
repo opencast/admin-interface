@@ -15,7 +15,7 @@ export const lifeCyclePolicyTableConfig: TableConfig = {
 		{
 			name: "timing",
 			label: "LIFECYCLE.POLICIES.TABLE.TIMING",
-			sortable: true,
+			sortable: false,
 		},
 		{
 			template: "LifeCyclePolicyActionCell",

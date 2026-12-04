@@ -63,37 +63,41 @@ const NewLifeCyclePolicySummary = <T extends typeof initialFormValuesNewLifeCycl
 										<tr>
 											<td>{t("LIFECYCLE.POLICIES.DETAILS.GENERAL.TARGETFILTERS.CAPTION")}</td>
 											<td>
-												{Object.entries(formik.values.targetFiltersTransformed)
-													.filter(([outerKey]) => outerKey === "dublincore/episode")
-													.map(([_outerKey, filters]) => (
-														filters.map((filter, key) => (
-															<tr key={key}>
-																<td>{filter.filter}</td>
-																<td>{filter.value.toString()}</td>
-																<td>{filter.type}</td>
-																<td>{filter.must.toString()}</td>
-															</tr>
-														))
-												))}
+												<table><tbody>
+													{Object.entries(formik.values.targetFiltersTransformed)
+														.filter(([outerKey]) => outerKey === "dublincore/episode")
+														.map(([_outerKey, filters]) => (
+															filters.map((filter, key) => (
+																<tr key={key}>
+																	<td>{filter.filter}</td>
+																	<td>{filter.value.toString()}</td>
+																	<td>{filter.type}</td>
+																	<td>{filter.must.toString()}</td>
+																</tr>
+															))
+													))}
+												</tbody></table>
 											</td>
 										</tr>
 										<tr>
 											<td>{t("LIFECYCLE.POLICIES.DETAILS.GENERAL.ACTIONPARAMETERS.CAPTION")}</td>
 											<td>
 												{formik.values.action === "START_WORKFLOW" &&
-													<tr>
+													<table><tbody><tr>
 														{/*  @ts-expect-error: Potentially unknown */}
 														<td>{formik.values.actionParameters.workflowId}</td>
 														<td>
-															{/*  @ts-expect-error: Potentially unknown */}
-															{Object.entries(formik.values.actionParameters.workflowParameters).map(([key, value]) => (
-																<tr key={key}>
-																	<td>{key}</td>
-																	<td>{String(value)}</td>
-																</tr>
-															))}
+															<table><tbody>
+																{/*  @ts-expect-error: Potentially unknown */}
+																{Object.entries(formik.values.actionParameters.workflowParameters).map(([key, value]) => (
+																	<tr key={key}>
+																		<td>{key}</td>
+																		<td>{String(value)}</td>
+																	</tr>
+																))}
+															</tbody></table>
 														</td>
-													</tr>
+													</tr></tbody></table>
 													}
 											</td>
 										</tr>

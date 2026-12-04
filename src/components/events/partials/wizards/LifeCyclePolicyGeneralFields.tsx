@@ -3,39 +3,32 @@ import { useTranslation } from "react-i18next";
 import { FieldArray, FieldProps, FormikProps } from "formik";
 import { Field } from "../../../shared/Field";
 import RenderField from "../../../shared/wizard/RenderField";
-import { ALL_TARGET_FILTER_TYPES, LifeCyclePolicy, TargetFilter } from "../../../../slices/lifeCycleSlice";
+import { ALL_TARGET_FILTER_TYPES, EVENT_TARGET_FILTERS, LifeCyclePolicy, TargetFilter } from "../../../../slices/lifeCycleSlice";
 import { useAppDispatch, useAppSelector } from "../../../../store";
 import { getLifeCyclePolicyActions, getLifeCyclePolicyTargetTypes, getLifeCyclePolicyTimings } from "../../../../selectors/lifeCycleDetailsSelectors";
 import DropDown from "../../../shared/DropDown";
 import { getEventMetadata } from "../../../../selectors/eventSelectors";
 import { fetchEventMetadata } from "../../../../slices/eventSlice";
-import { formatPolicyActionsForDropdown, formatWorkflowsForDropdown } from "../../../../utils/dropDownUtils";
+import { formatWorkflowsForDropdown } from "../../../../utils/dropDownUtils";
 import { getWorkflowDef } from "../../../../selectors/workflowSelectors";
 import { fetchWorkflowDef } from "../../../../slices/workflowSlice";
 import RenderWorkflowConfig, { Configuration } from "./RenderWorkflowConfig";
 import { setDefaultConfig } from "../../../../utils/workflowPanelUtils";
 import ButtonLikeAnchor from "../../../shared/ButtonLikeAnchor";
-import { LuCircleX } from "react-icons/lu";
+import { LuCircleX, LuInfo } from "react-icons/lu";
+import { ParseKeys } from "i18next";
 
 /**
- * This component renders the metadata page for new events and series in the wizards.
+ * This component renders the general fields of a lifecycle policy, for creating and for editing one
  */
-// interface RequiredFormProps {
-// sourceMode: string,
-// processingWorkflow: string,
-// }
-type EventFilterOption = {
-	id: string,
-	type: string,
-	collection?: unknown
-}
-
 const LifeCyclePolicyGeneralFields = <T extends LifeCyclePolicy & {targetFiltersTransformed: { [key: string]: (TargetFilter & { filter: string })[] }}>({
 	formik,
 	isNew,
+	readOnly = false,
 }: {
 	formik: FormikProps<T>,
-	isNew: boolean
+	isNew: boolean,
+	readOnly?: boolean,
 }) => {
 	const { t } = useTranslation();
 	const dispatch = useAppDispatch();
@@ -50,57 +43,6 @@ const LifeCyclePolicyGeneralFields = <T extends LifeCyclePolicy & {targetFilters
 	// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	const ADDITIONAL_TARGET_FILTER_KEYS_EVENTS = [
-		{
-			id: "series_name",
-			type: "text",
-			collection: undefined,
-		},
-		{
-			id: "presenter",
-			type: "text",
-			collection: undefined,
-		},
-		{
-			id: "start_date",
-			type: "date",
-			collection: undefined,
-		},
-		{
-			id: "end_date",
-			type: "date",
-			collection: undefined,
-		},
-		{
-			id: "created",
-			type: "date",
-			collection: undefined,
-		},
-		{
-			id: "source",
-			type: "text",
-			collection: undefined,
-		},
-		{
-			id: "rights",
-			type: "text",
-			collection: undefined,
-		},
-		{
-			id: "location",
-			type: "text",
-			collection: undefined,
-		},
-	];
-
-	const eventFilterOptions: EventFilterOption[] = [];
-	for (const field of metadataFields.fields) {
-		eventFilterOptions.push(field);
-	}
-	for (const field of ADDITIONAL_TARGET_FILTER_KEYS_EVENTS) {
-		eventFilterOptions.push(field);
-	}
-
 	const createTargetFilter = (): TargetFilter => {
 		return {
 			value: "",
@@ -112,30 +54,35 @@ const LifeCyclePolicyGeneralFields = <T extends LifeCyclePolicy & {targetFilters
 	const filterOptions = (targetType: string) => {
 		switch (targetType) {
 			case "EVENT":
-				return eventFilterOptions;
+				return EVENT_TARGET_FILTERS;
 			default:
 				return [];
 		}
 	};
 
-	const filterTargetTypesByFilter = (filter: string) => {
-		const event = eventFilterOptions.find(event => event.id === filter);
+	const findFilter = (filter: string) => filterOptions(formik.values.targetType).find(option => option.id === filter);
 
-		if (!event) {
-			return ALL_TARGET_FILTER_TYPES;
-		}
-		if (event.type.includes("text")) {
-			return ["SEARCH", "WILDCARD"];
-		}
-		if (event.type.includes("date")) {
-			return ["GREATER_THAN", "LESS_THAN"];
-		}
-		return ALL_TARGET_FILTER_TYPES;
+	const findMetadataField = (filter: string) => {
+		const metadataId = findFilter(filter)?.metadataId;
+		return metadataId ? metadataFields.fields.find(field => field.id === metadataId) : undefined;
 	};
+
+	// Filters of older policies may not be known, so show them as they are
+	const filterLabel = (filter: string) => findFilter(filter)
+		? t(`LIFECYCLE.POLICIES.DETAILS.GENERAL.TARGETFILTERS.FILTERS.${filter}` as ParseKeys)
+		: filter;
+
+	const filterTargetTypesByFilter = (filter: string) => findFilter(filter)?.types ?? ALL_TARGET_FILTER_TYPES;
+
+	// A date in the past is most likely a mistake, as the policy would be applied right away
+	const isActionDateInPast = formik.values.timing === "SPECIFIC_DATE"
+		&& !!formik.values.actionDate
+		&& formik.values.actionDate !== formik.initialValues.actionDate
+		&& new Date(formik.values.actionDate) < new Date();
 
 
 	return (
-		<>
+		<fieldset disabled={readOnly} className="lifecycle-policy-fields">
 			<div className="obj tbl-list">
 				<header className="no-expand">{t("LIFECYCLE.POLICIES.NEW.GENERAL.CAPTION")}</header>
 				<table className="main-tbl">
@@ -251,6 +198,15 @@ const LifeCyclePolicyGeneralFields = <T extends LifeCyclePolicy & {targetFilters
 						</td>
 					</tr>
 					}
+					{isActionDateInPast &&
+					<tr>
+						<td colSpan={2}>
+							<div className="alert sticky warning">
+								<p>{t("LIFECYCLE.POLICIES.DETAILS.GENERAL.ACTIONDATE_IN_PAST")}</p>
+							</div>
+						</td>
+					</tr>
+					}
 					{formik.values.timing === "REPEATING" &&
 					<tr>
 						<td>
@@ -309,6 +265,11 @@ const LifeCyclePolicyGeneralFields = <T extends LifeCyclePolicy & {targetFilters
 							</th>
 							<th className="fit">
 								{ t("LIFECYCLE.POLICIES.DETAILS.GENERAL.TARGETFILTERS.TYPE") }
+								{" "}
+								<LuInfo
+									data-tooltip-id="my-tooltip"
+									data-tooltip-content={t("LIFECYCLE.POLICIES.DETAILS.GENERAL.TARGETFILTERS.TYPE_HELP")}
+								/>
 							</th>
 							<th className="fit">
 								{ t("LIFECYCLE.POLICIES.DETAILS.GENERAL.TARGETFILTERS.MUST") }
@@ -330,22 +291,17 @@ const LifeCyclePolicyGeneralFields = <T extends LifeCyclePolicy & {targetFilters
 									render={arrayHelpers => (
 										<>
 											{Object.entries(filters).map(([key, filter], index) => {
-												// Get available filter options
-												const availableFilterOptions = filterOptions(formik.values.targetType);
-
-												// Derive available type options based on selected filter
-												const dependentTypeOptions = filterTargetTypesByFilter(filter.filter);
+												const metadataField = findMetadataField(filter.filter);
 
 												return (
 													<tr key={index}>
 														<td className="editable">
 															<Field
-																type="time"
 																name={`targetFiltersTransformed.${outerKey}.${key}.filter`}
-																value={filter.filter}
-																values={availableFilterOptions.map(e => e.id)}
-																creatable={true}
-																clearFieldName={`targetFiltersTransformed.${outerKey}.${key}.value`}
+																text={filter.filter ? filterLabel(filter.filter) : ""}
+																options={filterOptions(formik.values.targetType)
+																	.filter(option => !option.hidden || option.id === filter.filter)
+																	.map(option => ({ value: option.id, label: filterLabel(option.id) }))}
 																component={DropdownField}
 																onChangeOverride={(element: { value: string; label: string } | null) => {
 																	formik.setFieldValue(`targetFiltersTransformed.${outerKey}.${key}.value`, undefined);
@@ -360,9 +316,10 @@ const LifeCyclePolicyGeneralFields = <T extends LifeCyclePolicy & {targetFilters
 																key={`type-${filter.filter}-${index}`} // ensures rerender when filter changes
 																name={`targetFiltersTransformed.${outerKey}.${key}.value`}
 																metadataField={{
-																	type: getTargetFilterRenderType(filter.filter, availableFilterOptions),
+																	type: findFilter(filter.filter)?.type ?? "text",
 																	required: true,
-																	collection: getTargetFilterRenderCollection(filter.filter, availableFilterOptions),
+																	collection: metadataField?.collection,
+																	translatable: metadataField?.translatable,
 																	id: filter.filter,
 																}}
 																component={RenderField}
@@ -372,8 +329,9 @@ const LifeCyclePolicyGeneralFields = <T extends LifeCyclePolicy & {targetFilters
 															<Field
 																key={`type-${filter.filter}-${index}`} // ensures rerender when filter changes
 																name={`targetFiltersTransformed.${outerKey}.${key}.type`}
-																value={filter.type}
-																values={dependentTypeOptions}
+																text={filter.type ?? ""}
+																options={filterTargetTypesByFilter(filter.filter)
+																	.map(type => ({ value: type, label: type }))}
 																component={DropdownField}
 															/>
 														</td>
@@ -384,31 +342,35 @@ const LifeCyclePolicyGeneralFields = <T extends LifeCyclePolicy & {targetFilters
 															/>
 														</td>
 														<td>
-															<ButtonLikeAnchor
-																onClick={() => arrayHelpers.remove(index)}
-																className="action-cell-button remove"
-															>
-																<LuCircleX />
-															</ButtonLikeAnchor>
+															{!readOnly &&
+																<ButtonLikeAnchor
+																	onClick={() => arrayHelpers.remove(index)}
+																	className="action-cell-button remove"
+																>
+																	<LuCircleX />
+																</ButtonLikeAnchor>
+															}
 														</td>
 													</tr>
 												);
 											})}
-											<tr>
-												<td colSpan={5}>
-													<ButtonLikeAnchor
-														onClick={() =>
-															arrayHelpers.push(createTargetFilter())
-														}
-														className="button-like-anchor"
-													>
-														+{" "}
-														{t(
-															"LIFECYCLE.POLICIES.DETAILS.GENERAL.TARGETFILTERS.NEW",
-														)}
-													</ButtonLikeAnchor>
-												</td>
-											</tr>
+											{!readOnly &&
+												<tr>
+													<td colSpan={5}>
+														<ButtonLikeAnchor
+															onClick={() =>
+																arrayHelpers.push(createTargetFilter())
+															}
+															className="button-like-anchor"
+														>
+															+{" "}
+															{t(
+																"LIFECYCLE.POLICIES.DETAILS.GENERAL.TARGETFILTERS.NEW",
+															)}
+														</ButtonLikeAnchor>
+													</td>
+												</tr>
+											}
 										</>
 									)}
 								/>
@@ -423,7 +385,7 @@ const LifeCyclePolicyGeneralFields = <T extends LifeCyclePolicy & {targetFilters
 					formik={formik}
 				/>
 			}
-		</>
+		</fieldset>
 	);
 };
 
@@ -433,66 +395,40 @@ export default LifeCyclePolicyGeneralFields;
 const DropdownField = ({
 	field,
 	form: { setFieldValue },
-	value,
-	values,
-	clearFieldName,
-	creatable = false,
+	text,
+	options,
 	onChangeOverride,
 }: {
 	field: FieldProps["field"]
 	form: FieldProps["form"]
-	value: string,
-	values: string[]
-	clearFieldName: string
-	creatable: boolean
+	text: string,
+	options: { value: string, label: string }[]
 	onChangeOverride?: (element: { value: string; label: string } | null) => void
 }) => {
 	const { t } = useTranslation();
 
 	const handleChange = (element: { value: string; label: string } | null) => {
 		if (onChangeOverride) {
-			// call the override function if provided
 			onChangeOverride(element);
-		} else {
-			// default behavior
-			setFieldValue(clearFieldName, undefined);
-			if (element) {
-				setFieldValue(field.name, element.value);
-			}
+		} else if (element) {
+			setFieldValue(field.name, element.value);
 		}
 	};
 
 	return (
 		<DropDown
 			value={field.value as string}
-			text={value}
-			options={values ? formatPolicyActionsForDropdown(values) : []}
+			text={text}
+			options={options}
 			required={true}
 			handleChange={handleChange}
 			placeholder={`-- ${t("SELECT_NO_OPTION_SELECTED")} --`}
-			creatable={creatable}
+			skipTranslate
 			customCSS={{
 				width: "100%",
 			}}
 		/>
 	);
-};
-
-const getTargetFilterRenderType = (filterName: string, targetFilterOptions: { id: string, type: string, collection?: unknown }[]) => {
-	const option = targetFilterOptions.find(e => e.id === filterName);
-	if (option === undefined) {
-		return "text";
-	}
-	// Simplify types like "long_text" or "mixed_text"
-	if (option.type.includes("text")) {
-		return "text";
-	}
-	return option.type;
-};
-
-const getTargetFilterRenderCollection = (filterName: string, targetFilterOptions: { id: string, type: string, collection?: unknown }[]) => {
-	const option = targetFilterOptions.find(e => e.id === filterName);
-	return option !== undefined ? option.collection : undefined;
 };
 
 const WorkflowSelector = <T extends LifeCyclePolicy & {targetFiltersTransformed: { [key: string]: (TargetFilter & { filter: string })[] }}>({

@@ -53,7 +53,6 @@ const LifeCyclePolicyDetailsModal = () => {
           closeCallback={close}
           header={t("LIFECYCLE.POLICIES.DETAILS.HEADER", { name: policy.title })}
           classId="details-modal"
-          focusTrapActive={false}
         >
           <LifeCyclePolicyDetails
             _policyId={policy.id}

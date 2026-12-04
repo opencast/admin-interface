@@ -9,7 +9,7 @@ import LifeCyclePolicyGeneralFields from "../wizards/LifeCyclePolicyGeneralField
 import { hasAccess } from "../../../../utils/utils";
 import { getUserInformation } from "../../../../selectors/userInfoSelectors";
 import { LifeCyclePolicySchema } from "../../../../utils/validate";
-import _ from "lodash";
+import { isEqual } from "lodash-es";
 import { parseTargetFiltersForEditing, parseTargetFiltersForSubmit } from "../../../../utils/lifeCycleUtils";
 import WizardNavigationButtons from "../../../shared/wizard/WizardNavigationButtons";
 import { addNotification } from "../../../../slices/notificationSlice";
@@ -128,9 +128,11 @@ const LifeCyclePolicyGeneralTab = ({
 	};
 
 	const checkValidity = (formik: FormikProps<ReturnType<typeof getInitialValues>>) => {
-		if (formik.dirty && formik.isValid && hasAccess("ROLE_UI_LIFECYCLEPOLICY_DETAILS_GENERAL_EDIT", user)) {
+		// The backend does not allow changing policies from configuration files
+		if (formik.dirty && formik.isValid && !policy.isCreatedFromConfig
+			&& hasAccess("ROLE_UI_LIFECYCLEPOLICY_DETAILS_GENERAL_EDIT", user)) {
 			// check if user provided values differ from initial ones
-			return !_.isEqual(formik.values, formik.initialValues);
+			return !isEqual(formik.values, formik.initialValues);
 		} else {
 			return false;
 		}
@@ -153,10 +155,17 @@ const LifeCyclePolicyGeneralTab = ({
 								{/* <div className="obj tbl-list">
 									<header className="no-expand">{t("LIFECYCLE.POLICIES.DETAILS.GENERAL.CAPTION")}</header> */}
 
+									{policy.isCreatedFromConfig &&
+										<div className="alert sticky info">
+											<p>{t("LIFECYCLE.POLICIES.DETAILS.GENERAL.CREATED_FROM_CONFIG")}</p>
+										</div>
+									}
+
 									{/* Render fields */}
 									<LifeCyclePolicyGeneralFields
 										formik={formik}
 										isNew={false}
+										readOnly={policy.isCreatedFromConfig}
 									/>
 
 									<div className="obj list-obj">

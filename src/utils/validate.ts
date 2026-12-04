@@ -2,6 +2,7 @@ import { UploadAssetsTrack } from "./../slices/eventSlice";
 import * as Yup from "yup";
 import { MetadataCatalog } from "../slices/eventSlice";
 import { AnySchema } from "yup";
+import { EVENT_TARGET_FILTERS } from "../slices/lifeCycleSlice";
 
 /**
  * This File contains all schemas used for validation with yup in the context of events and series
@@ -273,10 +274,20 @@ export const AdopterRegistrationSchema = Yup.object().shape({
 });
 
 /**
+ * Whether a Unix cron expression is restricted to both days of the month and days of the week.
+ * The backend cannot run such schedules.
+ */
+export const hasMonthDaysAndWeekDays = (cron: string) => {
+	const [, , monthDays, , weekDays] = cron.trim().split(/\s+/);
+	return !!monthDays && !!weekDays && monthDays !== "*" && weekDays !== "*";
+};
+
+/**
  * Validation Schema used in lifecycle policy modal
  */
 const filterItemSchema = Yup.object({
-	filter: Yup.string().required("Required"),
+	// Filters the backend does not know would be ignored and make the policy apply to all events
+	filter: Yup.string().required("Required").oneOf(EVENT_TARGET_FILTERS.map(filter => filter.id)),
 	value: Yup.mixed().required("Required"),
 	type: Yup.string().required("Required"),
 	must: Yup.boolean(),
@@ -344,13 +355,11 @@ export const LifeCyclePolicySchema = [
 		targetType: Yup.string().required("Required"),
 		timing: Yup.string().required("Required"),
 		action: Yup.string().required("Required"),
-		actionParameters: Yup.object().shape({
-			// Property only required if it actually exists on the object
-			workflowId: Yup.string().required("Required"),
-			// workflowId: Yup.string().when("workflowId", {
-			//  is: (exists: any) => !!exists,
-			//  then: Yup.string().required("Required"),
-			// }),
+		actionParameters: Yup.object().when("action", {
+			is: (action: string) => action === "START_WORKFLOW",
+			then: schema => schema.shape({
+				workflowId: Yup.string().required("Required"),
+			}),
 		}),
 		actionDate: Yup.date().when("timing", {
 			is: (timing: string) => timing === "SPECIFIC_DATE",
@@ -358,7 +367,8 @@ export const LifeCyclePolicySchema = [
 		}),
 		cronTrigger: Yup.string().when("timing", {
 			is: (timing: string) => timing === "REPEATING",
-			then: () => Yup.string().required("Required"),
+			then: () => Yup.string().required("Required")
+				.test("month-days-and-week-days", value => !hasMonthDaysAndWeekDays(value)),
 		}),
 		targetFiltersTransformed: targetFiltersSchema,
 	}),

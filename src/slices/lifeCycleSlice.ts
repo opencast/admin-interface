@@ -20,6 +20,47 @@ export const ALL_TARGET_FILTER_TYPES = ["SEARCH", "WILDCARD", "GREATER_THAN", "L
 type TargetFilterTypesTuple = typeof ALL_TARGET_FILTER_TYPES;
 type TargetFiltersType = TargetFilterTypesTuple[number];
 
+export type TargetFilterDefinition = {
+	id: string,
+	type: "text" | "date",
+	// Event metadata field whose options (e.g. the list of languages) are offered for the value
+	metadataId?: string,
+	types: readonly TargetFiltersType[],
+	// Not offered for new filters, as it is of little use in policies.
+	// Existing policies (e.g. from the API) may still use it.
+	hidden?: boolean,
+}
+
+const TEXT_TYPES = ["SEARCH", "WILDCARD"] as const;
+const DATE_TYPES = ["GREATER_THAN", "LESS_THAN"] as const;
+// The backend ignores the type for these filters and always looks for the exact value
+const EXACT_TYPES = ["SEARCH"] as const;
+
+// All filters the backend can apply to events. The backend ignores filters that are not in
+// this list, which would make a policy apply to all events, so no other filters may be offered.
+export const EVENT_TARGET_FILTERS: TargetFilterDefinition[] = [
+	{ id: "title", type: "text", metadataId: "title", types: TEXT_TYPES },
+	{ id: "description", type: "text", types: TEXT_TYPES },
+	{ id: "presenter", type: "text", types: TEXT_TYPES },
+	{ id: "contributor", type: "text", types: TEXT_TYPES },
+	{ id: "creator", type: "text", types: TEXT_TYPES },
+	{ id: "subject", type: "text", types: TEXT_TYPES },
+	{ id: "location", type: "text", types: TEXT_TYPES },
+	{ id: "isPartOf", type: "text", metadataId: "isPartOf", types: TEXT_TYPES },
+	{ id: "series_name", type: "text", types: TEXT_TYPES },
+	{ id: "language", type: "text", metadataId: "language", types: TEXT_TYPES },
+	{ id: "license", type: "text", metadataId: "license", types: TEXT_TYPES },
+	{ id: "publisher", type: "text", types: TEXT_TYPES },
+	{ id: "source", type: "text", types: TEXT_TYPES },
+	{ id: "rights", type: "text", types: EXACT_TYPES },
+	{ id: "uid", type: "text", types: EXACT_TYPES, hidden: true },
+	{ id: "created", type: "date", types: DATE_TYPES },
+	{ id: "start_date", type: "date", types: DATE_TYPES },
+	{ id: "end_date", type: "date", types: DATE_TYPES },
+	{ id: "start_date_range", type: "text", types: EXACT_TYPES, hidden: true },
+	{ id: "start_date_relative", type: "text", types: DATE_TYPES },
+];
+
 export type LifeCyclePolicy = {
 	actionParameters: { [key: string]: unknown }, // JSON. Variable, depends on action1
 	timing: string,
