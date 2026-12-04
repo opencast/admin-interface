@@ -90,8 +90,7 @@ const NewLifeCyclePolicyWizard = ({
 			accessControlEntries: values.policies,
 		};
 
-		const response = dispatch(postNewLifeCyclePolicy(fixedValues));
-		console.info(response);
+		dispatch(postNewLifeCyclePolicy(fixedValues));
 		close();
 	};
 

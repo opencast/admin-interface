@@ -150,7 +150,7 @@ export const updateLifeCyclePolicyAccess = createAppAsyncThunk("lifeCyclePolicyD
 		})
 		.catch(response => {
 			console.error(response);
-			dispatch(addNotification({ type: "error", key: "LIFECYCLEPOLICY_NOT_SAVED" }));
+			dispatch(addNotification({ type: "error", key: "LIFECYCLE_POLICY_NOT_SAVED" }));
 			return false;
 		});
 });

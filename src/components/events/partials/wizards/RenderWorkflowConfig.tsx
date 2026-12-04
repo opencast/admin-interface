@@ -34,7 +34,7 @@ const RenderWorkflowConfig = ({
 	const configPanel = !!workflowDef && workflowDef.configurationPanelJson
 		? workflowDef.configurationPanelJson
 		: [];
-	const description = !!workflowDef && workflowDef.description && !displayDescription
+	const description = !!workflowDef && workflowDef.description && displayDescription
 		? workflowDef.description
 		: "";
 
