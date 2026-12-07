@@ -24,7 +24,7 @@ jobs:
       branch: ${{ steps.branch-name.outputs.branch }}
     steps:
       - name: Checkout sources
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Determine the correct test server
         id: test-server
@@ -45,7 +45,7 @@ jobs:
     needs: detect-repo-owner
     steps:
       - name: Checkout sources
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Ensure our node version matches the main repo's version
         run: |
@@ -55,7 +55,7 @@ jobs:
           || (echo "Node version does not match"; exit 1)
 
       - name: Get Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
 

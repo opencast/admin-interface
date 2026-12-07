@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import _ from "lodash";
+import { isEqual } from "lodash-es";
 import DatePicker from "react-datepicker";
 import { Formik, FormikHelpers, FormikProps } from "formik";
 import Notifications from "../../../shared/Notifications";
@@ -197,7 +197,7 @@ const EventDetailsSchedulingTab = ({
 				devicePosition: [...values.devicePosition].sort(),
 				deviceContent: [...values.deviceContent].sort(),
 			});
-			return !_.isEqual(sortSelected(formik.values), sortSelected(formik.initialValues));
+			return !isEqual(sortSelected(formik.values), sortSelected(formik.initialValues));
 		} else {
 			return false;
 		}
