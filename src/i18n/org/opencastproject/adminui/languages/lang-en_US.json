@@ -392,10 +392,14 @@
 			"STREAM_CONFIGURATION": "Stream configuration",
 			"POSITION": "Camera position",
 			"CONTENT": "Content",
-			"AUTOSTART_LOCAL": "Start recording automatically",
-			"AUTOSTART_STREAM": "Start streaming automatically",
-			"AUTOSTART_NOTICE": "Without it, the capture agent waits for a manual start. The event still ends at the scheduled time.",
-			"CONTENT_NOTICE": "The inputs cannot be selected for this capture agent, because the content configuration determines which inputs are recorded."
+			"CONTENT_NOTICE": "The content configuration determines which inputs are recorded and streamed.",
+			"LOCAL": "Recording",
+			"STREAM": "Streaming",
+			"ENABLE_LOCAL": "Record this event",
+			"ENABLE_STREAM": "Stream this event",
+			"START_PAUSED": "Start paused",
+			"START_PAUSED_NOTICE": "The capture agent waits for a manual start on the device. The event still ends at the scheduled time.",
+			"NO_OUTPUT": "The event has to be recorded, streamed or both."
 		},
 		"DEVICE": {
 			"INPUTS": {

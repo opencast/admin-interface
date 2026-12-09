@@ -36,8 +36,6 @@ import { NOTIFICATION_CONTEXT } from "../../../../configs/modalConfig";
 import { useAppDispatch, useAppSelector } from "../../../../store";
 import {
 	checkConflicts,
-	getSelectedCaptureAutostart,
-	getSelectedCaptureOptions,
 	saveSchedulingInfo,
 	SchedulingInfo,
 } from "../../../../slices/eventDetailsSlice";
@@ -46,12 +44,11 @@ import {
 	addNotification,
 } from "../../../../slices/notificationSlice";
 import {
-	CaptureAutostartSelection,
-	CaptureOptionSelection,
-	captureAutostarts,
-	captureOptions,
-	contentOverridesInputs,
+	CaptureSelection,
 	Recording,
+	contentOverridesInputs,
+	getCaptureSelection,
+	isCaptureSelectionValid,
 } from "../../../../slices/recordingSlice";
 import { useTranslation } from "react-i18next";
 import WizardNavigationButtons from "../../../shared/wizard/WizardNavigationButtons";
@@ -59,13 +56,12 @@ import SchedulingTime from "../wizards/scheduling/SchedulingTime";
 import SchedulingLocation from "../wizards/scheduling/SchedulingLocation";
 import SchedulingInputs from "../wizards/scheduling/SchedulingInputs";
 import SchedulingCaptureOptions from "../wizards/scheduling/SchedulingCaptureOptions";
-
 import SchedulingConflicts from "../wizards/scheduling/SchedulingConflicts";
 import { ParseKeys } from "i18next";
 import ModalContentTable from "../../../shared/modals/ModalContentTable";
 import i18n from "../../../../i18n/i18n";
 
-export type InitialValues = CaptureOptionSelection & CaptureAutostartSelection & {
+export type InitialValues = CaptureSelection & {
 	scheduleStartDate: string;
 	scheduleStartHour: string;
 	scheduleStartMinute: string;
@@ -166,14 +162,10 @@ const EventDetailsSchedulingTab = ({
 	const changeInputs = (deviceId: Recording["id"], setFieldValue: FormikHelpers<InitialValues>["setFieldValue"]) => {
 		const agent = getAgent(deviceId);
 		setFieldValue("captureAgent", deviceId);
-		// Like in the wizard, all inputs and options of the agent are selected
+		// Like in the wizard, all inputs and the default options and outputs of the agent are selected
 		setFieldValue("inputs", getInputs(deviceId).map(input => input.id));
-		for (const { field, list } of captureOptions) {
-			setFieldValue(field, agent?.[list]?.map(option => option.id) ?? []);
-		}
-		// Events start automatically by default
-		for (const { field } of captureAutostarts) {
-			setFieldValue(field, true);
+		for (const [field, selected] of Object.entries(getCaptureSelection(agent))) {
+			setFieldValue(field, selected);
 		}
 	};
 	const filterCaptureAgents = (agent: Recording) => {
@@ -187,17 +179,12 @@ const EventDetailsSchedulingTab = ({
 			formik.isValid &&
 			hasAccessRole &&
 			accessAllowed(formik.values.captureAgent) &&
+			isCaptureSelectionValid(getAgent(formik.values.captureAgent), formik.values) &&
 			!(conflicts.length > 0)
 		) {
-			// check if user provided values differ from initial ones, the order of selected options does not matter
-			const sortSelected = (values: InitialValues) => ({
-				...values,
-				inputs: [...values.inputs].sort(),
-				streamConfiguration: [...values.streamConfiguration].sort(),
-				devicePosition: [...values.devicePosition].sort(),
-				deviceContent: [...values.deviceContent].sort(),
-			});
-			return !isEqual(sortSelected(formik.values), sortSelected(formik.initialValues));
+			// check if user provided values differ from initial ones, the order of selected inputs does not matter
+			const sortInputs = (values: InitialValues) => ({ ...values, inputs: [...values.inputs].sort() });
+			return !isEqual(sortInputs(formik.values), sortInputs(formik.initialValues));
 		} else {
 			return false;
 		}
@@ -255,8 +242,7 @@ const EventDetailsSchedulingTab = ({
 			scheduleEndMinute: source.end.minute != null ? makeTwoDigits(source.end.minute) : "",
 			captureAgent: source.device.name,
 			inputs: inputs.filter(input => input !== ""),
-			...getSelectedCaptureOptions(source.agentConfiguration),
-			...getSelectedCaptureAutostart(source.agentConfiguration),
+			...getCaptureSelection(source.device, source.agentConfiguration),
 		};
 	};
 

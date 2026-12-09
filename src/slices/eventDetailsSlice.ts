@@ -39,11 +39,11 @@ import { setTobiraTabHierarchy, TobiraData } from "./seriesDetailsSlice";
 import { handleTobiraError } from "./shared/tobiraErrors";
 import camelcaseKeys from "camelcase-keys";
 import {
-	CaptureAutostartSelection,
-	CaptureOptionLists,
-	CaptureOptionSelection,
-	captureAutostarts,
-	captureOptions,
+	CaptureAgentCapabilities,
+	CaptureSelection,
+	captureConfigurationKeys,
+	contentOverridesInputs,
+	getCaptureConfiguration,
 } from "./recordingSlice";
 
 // Contains the navigation logic for the modal
@@ -119,7 +119,7 @@ export type WorkflowOperation = {
 	title: string,
 }
 
-type Device = CaptureOptionLists & {
+type Device = CaptureAgentCapabilities & {
 	id: string,
 	inputs: { id: string, value: string }[],
 	inputMethods: string[],
@@ -1098,7 +1098,7 @@ export const fetchSchedulingInfo = createAppAsyncThunk("eventDetails/fetchSchedu
 		return source;
 });
 
-export type SchedulingInfo = CaptureOptionSelection & CaptureAutostartSelection & {
+export type SchedulingInfo = CaptureSelection & {
 	captureAgent: string,
 	inputs: string[],
 	scheduleDurationHours: string,
@@ -1111,54 +1111,18 @@ export type SchedulingInfo = CaptureOptionSelection & CaptureAutostartSelection 
 	scheduleStartMinute: string,
 }
 
-// The options selected for an event, as stored in its agent configuration
-export const getSelectedCaptureOptions = (
-	configuration: { [key: string]: string } | undefined,
-): CaptureOptionSelection => {
-	const selection: CaptureOptionSelection = { streamConfiguration: [], devicePosition: [], deviceContent: [] };
-	for (const { field, key } of captureOptions) {
-		selection[field] = (configuration?.[key] ?? "").split(",").filter(option => option !== "");
-	}
-	return selection;
-};
-
-// Whether an event starts capturing on its own, as stored in its agent configuration.
-// Events start automatically, unless the agent configuration says otherwise.
-export const getSelectedCaptureAutostart = (
-	configuration: { [key: string]: string } | undefined,
-): CaptureAutostartSelection => {
-	const selection: CaptureAutostartSelection = { autostartLocal: true, autostartStream: true };
-	for (const { field, key } of captureAutostarts) {
-		selection[field] = configuration?.[key] !== "false";
-	}
-	return selection;
-};
-
-// Writes the selected options into the agent configuration of an event.
-// If the agent has changed, the options of the previous agent do not apply anymore.
+// Writes the selected options and outputs into the agent configuration of an event.
+// Options and outputs of a previous agent, or ones the agent does not offer anymore, are removed.
 const applyCaptureOptions = (
 	configuration: { [key: string]: string },
-	agent: CaptureOptionLists | undefined,
-	selection: CaptureOptionSelection & CaptureAutostartSelection,
-	agentChanged: boolean,
+	agent: CaptureAgentCapabilities | undefined,
+	selection: CaptureSelection,
 ) => {
 	const result = { ...configuration };
-	for (const { field, key, list } of captureOptions) {
-		if ((agent?.[list] ?? []).length > 0) {
-			result[key] = selection[field].join(",");
-		} else if (agentChanged) {
-			delete result[key];
-		}
+	for (const key of captureConfigurationKeys) {
+		delete result[key];
 	}
-	// Only agents that can start paused know what to do with this
-	for (const { field, key, output } of captureAutostarts) {
-		if (agent?.canStartPaused?.[output]) {
-			result[key] = String(selection[field]);
-		} else if (agentChanged) {
-			delete result[key];
-		}
-	}
-	return result;
+	return { ...result, ...getCaptureConfiguration(agent, selection) };
 };
 
 export const saveSchedulingInfo = createAppAsyncThunk("eventDetails/saveSchedulingInfo", async (params: {
@@ -1179,10 +1143,12 @@ export const saveSchedulingInfo = createAppAsyncThunk("eventDetails/saveScheduli
 	};
 
 	const agent = captureAgents.find(agent => agent.id === values.captureAgent);
+	// The content configuration determines the inputs, so the agent gets all of them
+	const inputs = agent && contentOverridesInputs(agent) ? agent.inputs.map(input => input.id) : values.inputs;
 	if (agent) {
 		device = {
 			...agent,
-			inputMethods: values.inputs,
+			inputMethods: inputs,
 		};
 	}
 
@@ -1207,12 +1173,11 @@ export const saveSchedulingInfo = createAppAsyncThunk("eventDetails/saveScheduli
 		agentConfiguration: applyCaptureOptions(
 			{
 				...oldSource.agentConfiguration,
-				"capture.device.names": values.inputs.join(","),
+				"capture.device.names": inputs.join(","),
 				"event.location": device.id,
 			},
 			device,
 			values,
-			oldSource.agentId !== device.id,
 		),
 	};
 

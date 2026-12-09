@@ -37,13 +37,12 @@ import {
 } from "../../../../utils/dateUtils";
 import { useAppDispatch, useAppSelector } from "../../../../store";
 import {
-	CaptureAutostartSelection,
-	CaptureOptionSelection,
+	CaptureSelection,
 	Recording,
-	captureAutostarts,
-	captureOptions,
 	contentOverridesInputs,
 	fetchRecordings,
+	getCaptureSelection,
+	isCaptureSelectionValid,
 } from "../../../../slices/recordingSlice";
 import { addNotification, removeNotificationWizardForm } from "../../../../slices/notificationSlice";
 import { parseISO } from "date-fns";
@@ -63,7 +62,7 @@ import i18n from "../../../../i18n/i18n";
 /**
  * This component renders the source page for new events in the new event wizard.
  */
-interface RequiredFormProps extends CaptureOptionSelection, CaptureAutostartSelection {
+interface RequiredFormProps extends CaptureSelection {
 	scheduleStartDate: string,
 	sourceMode: string,
 	// Schedule
@@ -113,6 +112,12 @@ const NewSourcePage = <T extends RequiredFormProps>({
 	const removeOldNotifications = () => {
 		dispatch(removeNotificationWizardForm());
 	};
+
+	// A scheduled event has to use at least one output of its location
+	const captureSelectionValid = formik.values.sourceMode === "UPLOAD" || isCaptureSelectionValid(
+		inputDevices.find(({ name }) => name === formik.values.location),
+		formik.values,
+	);
 
 	const scheduleOptionAvailable = () => {
 		return inputDevices.length > 0 && hasAnyDeviceAccess(user, inputDevices);
@@ -233,6 +238,7 @@ const NewSourcePage = <T extends RequiredFormProps>({
 			{/* Button for navigation to next page and previous page */}
 			<WizardNavigationButtons
 				formik={formik}
+				customValidation={!(formik.dirty && formik.isValid && captureSelectionValid)}
 				nextPage={() => { nextPageWithCheck(); }}
 				previousPage={previousPage}
 			/>
@@ -402,7 +408,7 @@ const Upload = <T extends RequiredFormPropsUpload>({
 /*
  * Renders fields for providing information for schedule of event
  */
-const Schedule = <T extends CaptureOptionSelection & CaptureAutostartSelection & {
+const Schedule = <T extends CaptureSelection & {
 	location: string
 	scheduleStartDate: string
 	scheduleEndDate: string
@@ -767,13 +773,9 @@ const Schedule = <T extends CaptureOptionSelection & CaptureAutostartSelection &
 									if (inputDevice) {
 										await formik.setFieldValue("inputs", inputDevice.inputs.map(input => input.id));
 									}
-									// Select all options of the location
-									for (const { field, list } of captureOptions) {
-										await formik.setFieldValue(field, inputDevice ? inputDevice[list].map(option => option.id) : []);
-									}
-									// Events start automatically by default
-									for (const { field } of captureAutostarts) {
-										await formik.setFieldValue(field, true);
+									// Select the default options and outputs of the location
+									for (const [field, selected] of Object.entries(getCaptureSelection(inputDevice))) {
+										await formik.setFieldValue(field, selected);
 									}
 									// Set location
 									await formik.setFieldValue("location", value);

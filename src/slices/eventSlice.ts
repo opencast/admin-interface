@@ -10,7 +10,7 @@ import {
 } from "../utils/resourceUtils";
 import { makeTwoDigits } from "../utils/utils";
 import { sourceMetadata } from "../configs/sourceConfig";
-import { captureAutostarts, captureOptions } from "./recordingSlice";
+import { CaptureSelection, contentOverridesInputs, getCaptureConfiguration } from "./recordingSlice";
 import { getRecordings } from "../selectors/recordingSelectors";
 import {
 	NOTIFICATION_CONTEXT,
@@ -430,7 +430,7 @@ export const updateBulkMetadata = (params: {
 };
 
 export const postNewEvent = (params: {
-	values: {
+	values: CaptureSelection & {
 		policies: TransformedAcl[],
 		configuration: { [key: string]: unknown },
 		inputs?: string[],
@@ -446,11 +446,6 @@ export const postNewEvent = (params: {
 		scheduleStartMinute: string,
 		sourceMode: string,
 		location: string,
-		streamConfiguration: string[],
-		devicePosition: string[],
-		deviceContent: string[],
-		autostartLocal: boolean,
-		autostartStream: boolean,
 		uploadAssetsTrack?: UploadAssetsTrack[],
 		metadata: { [key: string]: unknown },
 	},
@@ -541,34 +536,23 @@ export const postNewEvent = (params: {
 			parseInt(values.scheduleDurationHours) * 3600000 +
 			parseInt(values.scheduleDurationMinutes) * 60000;
 
+		const agent = getRecordings(state).find(recording => recording.id === values.location);
+		// The content configuration determines the inputs, so the agent gets all of them
+		const inputs = agent && contentOverridesInputs(agent) ? agent.inputs.map(input => input.id) : values.inputs;
+
 		// data about source for post request
 		source = {
 			type: values.sourceMode,
 			metadata: {
 				start: startDate,
 				device: values.location,
-				inputs: values.inputs ? values.inputs.join(",") : "",
+				inputs: inputs ? inputs.join(",") : "",
 				end: endDate,
 				duration: duration.toString(),
+				// Options and outputs, under the keys the agent declared them with
+				...getCaptureConfiguration(agent, values),
 			},
 		};
-
-		// Options the agent offers are sent under the key the agent declared them with
-		if (source.metadata) {
-			for (const { field, key } of captureOptions) {
-				if (values[field].length > 0) {
-					source.metadata[key] = values[field].join(",");
-				}
-			}
-
-			// Only agents that can start paused know what to do with this
-			const agent = getRecordings(state).find(recording => recording.id === values.location);
-			for (const { field, key, output } of captureAutostarts) {
-				if (agent?.canStartPaused[output]) {
-					source.metadata[key] = String(values[field]);
-				}
-			}
-		}
 
 		if (values.sourceMode === "SCHEDULE_MULTIPLE") {
 			// assemble an iCalendar RRULE (repetition instruction) for the given user input
