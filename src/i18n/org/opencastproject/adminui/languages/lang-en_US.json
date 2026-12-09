@@ -388,10 +388,25 @@
 		}
 	},
 	"CAPTURE_AGENT": {
+		"OPTIONS": {
+			"STREAM_CONFIGURATION": "Stream configuration",
+			"POSITION": "Camera position",
+			"CONTENT": "Content",
+			"CONTENT_NOTICE": "The content configuration determines which inputs are recorded and streamed.",
+			"LOCAL": "Recording",
+			"STREAM": "Streaming",
+			"ENABLE_LOCAL": "Record this event",
+			"ENABLE_STREAM": "Stream this event",
+			"START_PAUSED": "Start paused",
+			"START_PAUSED_NOTICE": "The capture agent waits for a manual start on the device. The event still ends at the scheduled time.",
+			"NO_OUTPUT": "The event has to be recorded, streamed or both."
+		},
 		"DEVICE": {
-			"MICROPHONE": "Microphone",
-			"CAMERA": "Camera",
-			"PRESENTATION": "Presentation"
+			"INPUTS": {
+				"MICROPHONE": "Microphone",
+				"CAMERA": "Camera",
+				"PRESENTATION": "Presentation"
+			}
 		}
 	},
 	"NAV": {
@@ -1411,7 +1426,12 @@
 					"NAME": "Name",
 					"URL": "Url",
 					"STATUS": "Status",
-					"UPDATE": "Last heard from"
+					"UPDATE": "Last heard from",
+					"VERSION": "Capture agent API version",
+					"VENDOR": "Vendor",
+					"MODEL": "Model",
+					"HARDWARE": "Hardware revision",
+					"FIRMWARE": "Firmware revision"
 				},
 				"CONFIGURATION": {
 					"CAPTION": "Configuration",
@@ -1419,7 +1439,13 @@
 				},
 				"CAPABILITIES": {
 					"CAPTION": "Capabilities",
-					"NO_CAPABILITIES": "No capabilities provided"
+					"NO_CAPABILITIES": "No capabilities provided",
+					"MODES": {
+						"CAPTION": "Capture modes",
+						"LOCAL": "Local capture",
+						"STREAM": "Streaming",
+						"START_PAUSED": "Can start paused"
+					}
 				}
 			}
 		}
@@ -2215,6 +2241,7 @@
 	"AGENTS": {
 		"STATUS": {
 			"CAPTURING": "Capturing",
+			"CAPTURING_AND_UPLOADING": "Capturing and uploading",
 			"ERROR": "Error",
 			"IDLE": "Idle",
 			"OFFLINE": "Offline",
