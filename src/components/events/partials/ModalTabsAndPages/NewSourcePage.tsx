@@ -36,7 +36,14 @@ import {
 	changeStartMinuteMultiple,
 } from "../../../../utils/dateUtils";
 import { useAppDispatch, useAppSelector } from "../../../../store";
-import { Recording, fetchRecordings } from "../../../../slices/recordingSlice";
+import {
+	CaptureSelection,
+	Recording,
+	contentOverridesInputs,
+	fetchRecordings,
+	getCaptureSelection,
+	isCaptureSelectionValid,
+} from "../../../../slices/recordingSlice";
 import { addNotification, removeNotificationWizardForm } from "../../../../slices/notificationSlice";
 import { parseISO } from "date-fns";
 import WizardNavigationButtons from "../../../shared/wizard/WizardNavigationButtons";
@@ -46,6 +53,7 @@ import ButtonLikeAnchor from "../../../shared/ButtonLikeAnchor";
 import SchedulingTime from "../wizards/scheduling/SchedulingTime";
 import SchedulingLocation from "../wizards/scheduling/SchedulingLocation";
 import SchedulingInputs from "../wizards/scheduling/SchedulingInputs";
+import SchedulingCaptureOptions from "../wizards/scheduling/SchedulingCaptureOptions";
 import SchedulingConflicts from "../wizards/scheduling/SchedulingConflicts";
 import { ParseKeys } from "i18next";
 import { LuCircleX } from "react-icons/lu";
@@ -54,7 +62,7 @@ import i18n from "../../../../i18n/i18n";
 /**
  * This component renders the source page for new events in the new event wizard.
  */
-interface RequiredFormProps {
+interface RequiredFormProps extends CaptureSelection {
 	scheduleStartDate: string,
 	sourceMode: string,
 	// Schedule
@@ -104,6 +112,12 @@ const NewSourcePage = <T extends RequiredFormProps>({
 	const removeOldNotifications = () => {
 		dispatch(removeNotificationWizardForm());
 	};
+
+	// A scheduled event has to use at least one output of its location
+	const captureSelectionValid = formik.values.sourceMode === "UPLOAD" || isCaptureSelectionValid(
+		inputDevices.find(({ name }) => name === formik.values.location),
+		formik.values,
+	);
 
 	const scheduleOptionAvailable = () => {
 		return inputDevices.length > 0 && hasAnyDeviceAccess(user, inputDevices);
@@ -224,6 +238,7 @@ const NewSourcePage = <T extends RequiredFormProps>({
 			{/* Button for navigation to next page and previous page */}
 			<WizardNavigationButtons
 				formik={formik}
+				customValidation={!(formik.dirty && formik.isValid && captureSelectionValid)}
 				nextPage={() => { nextPageWithCheck(); }}
 				previousPage={previousPage}
 			/>
@@ -393,7 +408,7 @@ const Upload = <T extends RequiredFormPropsUpload>({
 /*
  * Renders fields for providing information for schedule of event
  */
-const Schedule = <T extends {
+const Schedule = <T extends CaptureSelection & {
 	location: string
 	scheduleStartDate: string
 	scheduleEndDate: string
@@ -485,17 +500,16 @@ const Schedule = <T extends {
 	};
 
 
+	const selectedDevice = inputDevices.find(({ name }) => name === formik.values.location);
+
 	const renderInputDeviceOptions = () => {
 		if (formik.values.location) {
-			const inputDevice = inputDevices.find(
-				({ name }) => name === formik.values.location,
-			);
-			if (!inputDevice) {
+			if (!selectedDevice) {
 				return <></>;
 			}
 			return (
 				<SchedulingInputs
-					inputs={inputDevice.inputs}
+					inputs={selectedDevice.inputs}
 				/>
 			);
 		}
@@ -759,17 +773,30 @@ const Schedule = <T extends {
 									if (inputDevice) {
 										await formik.setFieldValue("inputs", inputDevice.inputs.map(input => input.id));
 									}
+									// Select the default options and outputs of the location
+									for (const [field, selected] of Object.entries(getCaptureSelection(inputDevice))) {
+										await formik.setFieldValue(field, selected);
+									}
 									// Set location
 									await formik.setFieldValue("location", value);
 								}}
 							/>
-						<tr>
-							<td>{t("EVENTS.EVENTS.NEW.SOURCE.PLACEHOLDER.INPUTS")}</td>
-							<td>
-								{/* Render checkbox for each input option of the selected input device*/}
-								{renderInputDeviceOptions()}
-							</td>
-						</tr>
+						{/* The inputs are not offered, if the content configuration determines them */}
+						{!contentOverridesInputs(selectedDevice) && (
+							<tr>
+								<td>{t("EVENTS.EVENTS.NEW.SOURCE.PLACEHOLDER.INPUTS")}</td>
+								<td>
+									{/* Render checkbox for each input option of the selected input device*/}
+									{renderInputDeviceOptions()}
+								</td>
+							</tr>
+						)}
+						{/* Other options the selected location offers */}
+						<SchedulingCaptureOptions
+							agent={selectedDevice}
+							selection={formik.values}
+							disabled={false}
+						/>
 					</tbody>
 				</table>
 			</div>

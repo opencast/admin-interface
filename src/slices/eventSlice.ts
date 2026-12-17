@@ -10,6 +10,8 @@ import {
 } from "../utils/resourceUtils";
 import { makeTwoDigits } from "../utils/utils";
 import { sourceMetadata } from "../configs/sourceConfig";
+import { CaptureSelection, contentOverridesInputs, getCaptureConfiguration } from "./recordingSlice";
+import { getRecordings } from "../selectors/recordingSelectors";
 import {
 	NOTIFICATION_CONTEXT,
 	weekdays,
@@ -428,7 +430,7 @@ export const updateBulkMetadata = (params: {
 };
 
 export const postNewEvent = (params: {
-	values: {
+	values: CaptureSelection & {
 		policies: TransformedAcl[],
 		configuration: { [key: string]: unknown },
 		inputs?: string[],
@@ -466,6 +468,8 @@ export const postNewEvent = (params: {
 			end: Date,
 			duration: string,
 			rrule?: string,
+			// Options the agent offers, chosen by their agent configuration key
+			[key: string]: unknown,
 		}
 	} | undefined = undefined;
 
@@ -532,15 +536,21 @@ export const postNewEvent = (params: {
 			parseInt(values.scheduleDurationHours) * 3600000 +
 			parseInt(values.scheduleDurationMinutes) * 60000;
 
+		const agent = getRecordings(state).find(recording => recording.id === values.location);
+		// The content configuration determines the inputs, so the agent gets all of them
+		const inputs = agent && contentOverridesInputs(agent) ? agent.inputs.map(input => input.id) : values.inputs;
+
 		// data about source for post request
 		source = {
 			type: values.sourceMode,
 			metadata: {
 				start: startDate,
 				device: values.location,
-				inputs: values.inputs ? values.inputs.join(",") : "",
+				inputs: inputs ? inputs.join(",") : "",
 				end: endDate,
 				duration: duration.toString(),
+				// Options and outputs, under the keys the agent declared them with
+				...getCaptureConfiguration(agent, values),
 			},
 		};
 

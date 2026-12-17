@@ -43,18 +43,25 @@ import {
 	removeNotificationWizardForm,
 	addNotification,
 } from "../../../../slices/notificationSlice";
-import { Recording } from "../../../../slices/recordingSlice";
+import {
+	CaptureSelection,
+	Recording,
+	contentOverridesInputs,
+	getCaptureSelection,
+	isCaptureSelectionValid,
+} from "../../../../slices/recordingSlice";
 import { useTranslation } from "react-i18next";
 import WizardNavigationButtons from "../../../shared/wizard/WizardNavigationButtons";
 import SchedulingTime from "../wizards/scheduling/SchedulingTime";
 import SchedulingLocation from "../wizards/scheduling/SchedulingLocation";
 import SchedulingInputs from "../wizards/scheduling/SchedulingInputs";
+import SchedulingCaptureOptions from "../wizards/scheduling/SchedulingCaptureOptions";
 import SchedulingConflicts from "../wizards/scheduling/SchedulingConflicts";
 import { ParseKeys } from "i18next";
 import ModalContentTable from "../../../shared/modals/ModalContentTable";
 import i18n from "../../../../i18n/i18n";
 
-export type InitialValues = {
+export type InitialValues = CaptureSelection & {
 	scheduleStartDate: string;
 	scheduleStartHour: string;
 	scheduleStartMinute: string;
@@ -143,10 +150,23 @@ const EventDetailsSchedulingTab = ({
 		return value ? t(value as ParseKeys) : "";
 	};
 
-	// changes the inputs in the formik
+	// finds the agent, whose options are to be displayed in the formik
+	const getAgent = (deviceId: Recording["id"]) => {
+		if (deviceId === source.device.id) {
+			return source.device;
+		}
+		return filterDevicesForAccess(user, captureAgents).find(agent => agent.id === deviceId);
+	};
+
+	// changes the inputs and other options in the formik
 	const changeInputs = (deviceId: Recording["id"], setFieldValue: FormikHelpers<InitialValues>["setFieldValue"]) => {
+		const agent = getAgent(deviceId);
 		setFieldValue("captureAgent", deviceId);
-		setFieldValue("inputs", []);
+		// Like in the wizard, all inputs and the default options and outputs of the agent are selected
+		setFieldValue("inputs", getInputs(deviceId).map(input => input.id));
+		for (const [field, selected] of Object.entries(getCaptureSelection(agent))) {
+			setFieldValue(field, selected);
+		}
 	};
 	const filterCaptureAgents = (agent: Recording) => {
 		return agent.id === source.agentId || hasDeviceAccess(user, agent.id);
@@ -159,21 +179,12 @@ const EventDetailsSchedulingTab = ({
 			formik.isValid &&
 			hasAccessRole &&
 			accessAllowed(formik.values.captureAgent) &&
+			isCaptureSelectionValid(getAgent(formik.values.captureAgent), formik.values) &&
 			!(conflicts.length > 0)
 		) {
-			// check if user provided values differ from initial ones
-			if (!isEqual(formik.values, formik.initialValues)) {
-				if (!isEqual(formik.values.inputs, formik.initialValues.inputs)) {
-					return !isEqual(
-						[...formik.values.inputs].sort(),
-						[...formik.initialValues.inputs].sort(),
-					);
-				} else {
-					return true;
-				}
-			} else {
-				return false;
-			}
+			// check if user provided values differ from initial ones, the order of selected inputs does not matter
+			const sortInputs = (values: InitialValues) => ({ ...values, inputs: [...values.inputs].sort() });
+			return !isEqual(sortInputs(formik.values), sortInputs(formik.initialValues));
 		} else {
 			return false;
 		}
@@ -231,6 +242,7 @@ const EventDetailsSchedulingTab = ({
 			scheduleEndMinute: source.end.minute != null ? makeTwoDigits(source.end.minute) : "",
 			captureAgent: source.device.name,
 			inputs: inputs.filter(input => input !== ""),
+			...getCaptureSelection(source.device, source.agentConfiguration),
 		};
 	};
 
@@ -491,31 +503,40 @@ const EventDetailsSchedulingTab = ({
 													</tr>
 												}
 
-											{/* inputs */}
-											<tr>
-												<td>
-													{t(
-														"EVENTS.EVENTS.DETAILS.SOURCE.PLACEHOLDER.INPUTS",
-													)}
-												</td>
-												<td>
-													{!!formik.values.captureAgent &&
-														!!getInputs(formik.values.captureAgent) &&
-														getInputs(formik.values.captureAgent).length >
-															0 &&
-														(hasAccessRole &&
-														accessAllowed(formik.values.captureAgent)
-															? <SchedulingInputs
-																	inputs={getInputs(formik.values.captureAgent)}
-																/>
-															: formik.values.inputs.map((input, key) => (
-																	<span key={key}>
-																		{getInputForAgent(formik.values.captureAgent, input)}
-																		<br />
-																	</span>
-																)))}
-												</td>
-											</tr>
+											{/* inputs, which are not offered if the content configuration determines them */}
+											{!contentOverridesInputs(getAgent(formik.values.captureAgent)) && (
+												<tr>
+													<td>
+														{t(
+															"EVENTS.EVENTS.DETAILS.SOURCE.PLACEHOLDER.INPUTS",
+														)}
+													</td>
+													<td>
+														{!!formik.values.captureAgent &&
+															!!getInputs(formik.values.captureAgent) &&
+															getInputs(formik.values.captureAgent).length >
+																0 &&
+															(hasAccessRole &&
+															accessAllowed(formik.values.captureAgent)
+																? <SchedulingInputs
+																		inputs={getInputs(formik.values.captureAgent)}
+																	/>
+																: formik.values.inputs.map((input, key) => (
+																		<span key={key}>
+																			{getInputForAgent(formik.values.captureAgent, input)}
+																			<br />
+																		</span>
+																	)))}
+													</td>
+												</tr>
+											)}
+
+											{/* other options the agent offers */}
+											<SchedulingCaptureOptions
+												agent={getAgent(formik.values.captureAgent)}
+												selection={formik.values}
+												disabled={!hasAccessRole || !accessAllowed(formik.values.captureAgent)}
+											/>
 										</tbody>
 									</table>
 								</div>
